@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HRM Student Portal</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    
+    .tab-content {
+      display: none;
+    }
+    
+    .tab-content.active {
+      display: block;
+    }
+    
+    .loading-spinner {
+      border: 3px solid #f3f4f6;
+      border-top: 3px solid #3b82f6;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+      display: inline-block;
+      margin-left: 8px;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .student-card {
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .student-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: white;
+      padding: 16px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      z-index: 1000;
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: 12px;
+      padding: 32px;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-height: 90%;
+      overflow-y: auto;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body>
+  <div id="app" class="w-full min-h-full"></div>
+  <script>
+    const initialStudents = [
+      { reg: "HDE212-0128/2025", name: "Patricia Chelangat" },
+      { reg: "HDE212-0217/2025", name: "Anzuen Inyangu" },
+      { reg: "HDE212-0235/2025", name: "Martha Wankuru" },
+      { reg: "HDE212-0056/2025", name: "Janitor Mwikali" },
+      { reg: "HDE212-0042/2025", name: "Mwangi Lily" },
+      { reg: "HDE212-0181/2025", name: "Moraa Easther" },
+      { reg: "HDE212-0230/2025", name: "Emelda Achieng" },
+      { reg: "HDE212-0097/2025", name: "Mugambi Edna" },
+      { reg: "HDE212-0226/2025", name: "Nyanchama Damaris" },
+      { reg: "HDE212-0241/2025", name: "Ouma Virginia" },
+      { reg: "HDE212-2167/2025", name: "Njoroge Roseline" },
+      { reg: "HDE212-2164/2025", name: "Sharon Nashipai" },
+      { reg: "HDE212-0131/2025", name: "Vanessa Valentine" },
+      { reg: "HDE212-0137/2025", name: "Chepkorir Jasline" },
+      { reg: "HDE212-0018/2025", name: "Elizabeth Wangui" },
+      { reg: "HDE212-0115/2025", name: "Magdaline Buteyo" },
+      { reg: "HDE212-0123/2025", name: "Stephanie Adhiambo" },
+      { reg: "HDE212-0024/2025", name: "Chege Michelle" },
+      { reg: "HDE212-0135/2025", name: "Shaidah Moraa" },
+      { reg: "HDE212-0048/2025", name: "Isack Doti" },
+      { reg: "HDE212-0186/2025", name: "flozy Achieng" },
+      { reg: "HDE212-0050/2025", name: "Kitili Millicent" },
+      { reg: "HDE212-0104/2025", name: "Kirwa Maximillar" },
+      { reg: "HDE212-0133/2025", name: "Veronica Nchoko" },
+      { reg: "HDE212-0141/2025", name: "Abigael Musimbi" },
+      { reg: "HDE212-0213/2025", name: "Marion Akeyo" },
+      { reg: "HDE212-0028/2025", name: "Monicah Kanini" },
+      { reg: "HDE212-0140/2025", name: "Stacie Wangui" },
+      { reg: "HDE212-0054/2025", name: "Karimi Joy" },
+      { reg: "HDE212-0127/2025", name: "Misiocha Ruth" },
+      { reg: "HDE212-0227/2025", name: "Juliet Atieno" },
+      { reg: "HDE212-0172/2025", name: "Munga Christine" },
+      { reg: "HDE212-0037/2025", name: "Julius Cynthia" },
+      { reg: "HDE212-0177/2025", name: "Arita Gladys" },
+      { reg: "HDE212-0002/2025", name: "Mwakamba Jonice" },
+      { reg: "HDE212-0055/2025", name: "Munzaa Catherine" },
+      { reg: "HDE212-0171/2025", name: "Mary Grace" },
+      { reg: "HDE212-0059/2025", name: "Safiya Hadija" },
+      { reg: "HDE212-0119/2025", name: "Shania Chepkoech" },
+      { reg: "HDE212-0081/2025", name: "Musila Susan" },
+      { reg: "HDE212-0167/2025", name: "Sheila Khalibwa" },
+      { reg: "HDE212-2292/2025", name: "Kaili Esther" },
+      { reg: "HDE212-0132/2025", name: "Abigael Cheruto" },
+      { reg: "HDE212-0139/2025", name: "Mercy Kinya" },
+      { reg: "HDE212-0020/2025", name: "Kamau Ann" },
+      { reg: "HDE212-0145/2025", name: "Lavenda Cheptoo" },
+      { reg: "HDE212-0055/2025", name: "Sikuku Susan" },
+      { reg: "HDE212-0190/2025", name: "Otieno Maryanne" },
+      { reg: "HDE212-2235/2025", name: "Malyun Mohamed" },
+      { reg: "HDE212-0153/2025", name: "Vallentine Rosana" },
+      { reg: "HDE212-0166/2025", name: "Tracy Monyangi" },
+      { reg: "HDE212-0077/2025", name: "Fartun Mohamed" },
+      { reg: "HDE212-0093/2025", name: "Maina Linet" },
+      { reg: "HDE212-0205/2025", name: "Maxmilian Spencer" },
+      { reg: "HDE212-0019/2025", name: "Wangari Jackline" },
+      { reg: "HDE212-0031/2025", name: "Perpetual Wambui" },
+      { reg: "HDE212-0051/2025", name: "Nelly Gathoni" },
+      { reg: "HDE212-0199/2025", name: "Achieng Triza" },
+      { reg: "HDE212-0011/2025", name: "Kavu Sophia" },
+      { reg: "HDE212-0030/2025", name: "Michele Njeri" },
+      { reg: "HDE212-0192/2025", name: "Linet Elly" },
+      { reg: "HDE212-0034/2025", name: "Sephora Kahindo" },
+      { reg: "HDE212-0125/2025", name: "Mwanisa Wendy" },
+      { reg: "HDE212-0044/2025", name: "Zakia Juma" },
+      { reg: "HDE212-0082/2025", name: "Mutisya Lea" },
+      { reg: "HDE212-0221/2025", name: "Lucia Nyabate" },
+      { reg: "HDE212-0156/2025", name: "Belgie Bena" },
+      { reg: "HDE212-0117/2025", name: "Chege Johana" },
+      { reg: "HDE212-2293/2025", name: "Daniel Soita" },
+      { reg: "HDE212-2210/2025", name: "Gichunuku Nicholus" },
+      { reg: "HDE212-2168/2025", name: "Ashley Ryan" },
+      { reg: "HDE212-0163/2025", name: "Lenz John" },
+      { reg: "HDE212-0046/2025", name: "Samuel Njogu" },
+      { reg: "HDE212-0188/2025", name: "Wachuka Antony" },
+      { reg: "HDE212-2207/2025", name: "Samiya Lekarkaraule" },
+      { reg: "HDE212-2380/2025", name: "Ochieng Chaltone" },
+      { reg: "HDE212-0229/2025", name: "Ezekiel Mohamed" },
+      { reg: "HDE212-0086/2025", name: "Ngila Bonface" },
+      { reg: "HDE212-0033/2025", name: "Dishon Asina" },
+      { reg: "HDE212-0107/2025", name: "Gabriel Lokwanakou" },
+      { reg: "HDE212-0246/2025", name: "Osman Mahamed" },
+      { reg: "HDE212-0203/2025", name: "Zachary Ouma" },
+      { reg: "HDE212-0052/2025", name: "Muia Samuel" },
+      { reg: "HDE212-0224/2025", name: "Mabuka Josephat" },
+      { reg: "HDE212-0130/2025", name: "Zachary Scott" },
+      { reg: "HDE212-0191/2025", name: "Churchyl Odhiambo" },
+      { reg: "HDE212-0118/2025", name: "David Sankale" },
+      { reg: "HDE212-0045/2025", name: "Mwanza Brian" },
+      { reg: "HDE212-0067/2025", name: "Emmanuel Kyalo" },
+      { reg: "HDE212-0207/2025", name: "Stanley Washington" },
+      { reg: "HDE212-0147/2025", name: "Brian Maloba" },
+      { reg: "HDE212-0161/2025", name: "Allan Maruri" },
+      { reg: "HDE212-0184/2025", name: "Dancan Maloba" },
+      { reg: "HDE212-0243/2025", name: "Brian Gibiti" },
+      { reg: "HDE212-0210/2025", name: "Gabriel Hillary" },
+      { reg: "HDE212-0109/2025", name: "Neville Paul" },
+      { reg: "HDE212-0216/2025", name: "Lucas Juma" },
+      { reg: "HDE212-0070/2025", name: "Dan Mutembei" },
+      { reg: "HDE212-0225/2025", name: "Jabez Okworo" },
+      { reg: "HDE212-0209/2025", name: "Kevin Ouma" },
+      { reg: "HDE212-0204/2025", name: "Mkudi Okubo" },
+      { reg: "HDE212-0164/2025", name: "Benson Angwa" },
+      { reg: "HDE212-0155/2025", name: "Telvin Keith" },
+      { reg: "HDE212-0078/2025", name: "Mudogo" }
+    ];
+
+    const classReps = [
+      { name: "Telvin Keith", reg: "HDE212-0155/2025" },
+      { name: "Roseline Njoroge", reg: "HDE212-2167/2025" }
+    ];
+
+    const timetable = [
+      { day: "Monday", time: "8:00 - 10:00", subject: "Human Resource Management", room: "Room 201" },
+      { day: "Monday", time: "10:30 - 12:30", subject: "Organizational Behavior", room: "Room 203" },
+      { day: "Tuesday", time: "8:00 - 10:00", subject: "Labor Relations", room: "Room 205" },
+      { day: "Tuesday", time: "11:00 - 13:00", subject: "Training & Development", room: "Room 201" },
+      { day: "Wednesday", time: "9:00 - 11:00", subject: "Compensation Management", room: "Room 202" },
+      { day: "Wednesday", time: "14:00 - 16:00", subject: "Research Methods", room: "Room 204" },
+      { day: "Thursday", time: "8:00 - 10:00", subject: "Strategic HRM", room: "Room 201" },
+      { day: "Thursday", time: "10:30 - 12:30", subject: "Performance Management", room: "Room 203" },
+      { day: "Friday", time: "8:00 - 11:00", subject: "HR Analytics", room: "Computer Lab" }
+    ];
+
+    const defaultConfig = {
+      background_color: "#ffffff",
+      surface_color: "#f8fafc",
+      text_color: "#1e1e1e",
+      primary_action_color: "#2563eb",
+      secondary_action_color: "#9333ea",
+      portal_title: "HRM Student Portal",
+      welcome_message: "Welcome to the HRM Class Portal",
+      notice_title: "Important Announcement",
+      notice_content: "Please check the timetable for updates"
+    };
+
+    let currentTab = 'notices';
+    let allRecords = [];
+    let selectedDate = new Date().toISOString().split('T')[0];
+    let students = [...initialStudents];
+
+    const dataHandler = {
+      onDataChanged(data) {
+        allRecords = data;
+        
+        // Get student records
+        const studentRecords = data.filter(r => r.record_type === 'student');
+        const customStudents = studentRecords.map(r => ({
+          reg: r.student_reg,
+          name: r.student_name
+        }));
+        
+        // Merge initial students with custom students, avoiding duplicates
+        const studentMap = new Map();
+        initialStudents.forEach(s => studentMap.set(s.reg, s));
+        customStudents.forEach(s => studentMap.set(s.reg, s));
+        students = Array.from(studentMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+        
+        if (currentTab === 'attendance' || currentTab === 'students' || currentTab === 'notices') {
+          renderCurrentTab();
+        }
+      }
+    };
+
+    async function init() {
+      const initResult = await window.dataSdk.init(dataHandler);
+      if (!initResult.isOk) {
+        console.error("Failed to initialize data SDK");
+      }
+
+      if (window.elementSdk) {
+        await window.elementSdk.init({
+          defaultConfig,
+          onConfigChange: async (config) => {
+            document.body.style.backgroundColor = config.background_color || defaultConfig.background_color;
+            
+            const header = document.querySelector('header');
+            if (header) {
+              header.style.background = `linear-gradient(135deg, ${config.primary_action_color || defaultConfig.primary_action_color}, ${config.secondary_action_color || defaultConfig.secondary_action_color})`;
+            }
+            
+            const titleElement = document.getElementById('portal-title');
+            if (titleElement) {
+              titleElement.textContent = config.portal_title || defaultConfig.portal_title;
+              titleElement.style.color = '#ffffff';
+            }
+            
+            const welcomeElement = document.getElementById('welcome-message');
+            if (welcomeElement) {
+              welcomeElement.textContent = config.welcome_message || defaultConfig.welcome_message;
+              welcomeElement.style.color = config.text_color || defaultConfig.text_color;
+            }
+            
+            const noticeTitleElement = document.getElementById('notice-title');
+            if (noticeTitleElement) {
+              noticeTitleElement.textContent = config.notice_title || defaultConfig.notice_title;
+              noticeTitleElement.style.color = config.text_color || defaultConfig.text_color;
+            }
+            
+            const noticeContentElement = document.getElementById('notice-content');
+            if (noticeContentElement) {
+              noticeContentElement.textContent = config.notice_content || defaultConfig.notice_content;
+              noticeContentElement.style.color = config.text_color || defaultConfig.text_color;
+            }
+            
+            document.querySelectorAll('.surface-bg').forEach(el => {
+              el.style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+            });
+            
+            document.querySelectorAll('.text-color').forEach(el => {
+              el.style.color = config.text_color || defaultConfig.text_color;
+            });
+            
+            document.querySelectorAll('.primary-btn').forEach(el => {
+              el.style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+            });
+            
+            document.querySelectorAll('.secondary-btn').forEach(el => {
+              el.style.backgroundColor = config.secondary_action_color || defaultConfig.secondary_action_color;
+            });
+          },
+          mapToCapabilities: (config) => ({
+            recolorables: [
+              {
+                get: () => config.background_color || defaultConfig.background_color,
+                set: (value) => {
+                  config.background_color = value;
+                  window.elementSdk.setConfig({ background_color: value });
+                }
+              },
+              {
+                get: () => config.surface_color || defaultConfig.surface_color,
+                set: (value) => {
+                  config.surface_color = value;
+                  window.elementSdk.setConfig({ surface_color: value });
+                }
+              },
+              {
+                get: () => config.text_color || defaultConfig.text_color,
+                set: (value) => {
+                  config.text_color = value;
+                  window.elementSdk.setConfig({ text_color: value });
+                }
+              },
+              {
+                get: () => config.primary_action_color || defaultConfig.primary_action_color,
+                set: (value) => {
+                  config.primary_action_color = value;
+                  window.elementSdk.setConfig({ primary_action_color: value });
+                }
+              },
+              {
+                get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+                set: (value) => {
+                  config.secondary_action_color = value;
+                  window.elementSdk.setConfig({ secondary_action_color: value });
+                }
+              }
+            ],
+            borderables: [],
+            fontEditable: undefined,
+            fontSizeable: undefined
+          }),
+          mapToEditPanelValues: (config) => new Map([
+            ["portal_title", config.portal_title || defaultConfig.portal_title],
+            ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+            ["notice_title", config.notice_title || defaultConfig.notice_title],
+            ["notice_content", config.notice_content || defaultConfig.notice_content]
+          ])
+        });
+      }
+
+      renderApp();
+    }
+
+    function renderApp() {
+      const app = document.getElementById('app');
+      app.innerHTML = `
+        <header class="w-full py-6 px-6 shadow-lg" style="background: linear-gradient(135deg, ${defaultConfig.primary_action_color}, ${defaultConfig.secondary_action_color});">
+          <h1 id="portal-title" class="text-3xl font-bold text-center" style="color: #ffffff;">${defaultConfig.portal_title}</h1>
+        </header>
+
+        <nav class="w-full surface-bg shadow-md">
+          <div class="flex overflow-x-auto">
+            <button onclick="switchTab('notices')" class="tab-btn px-6 py-4 font-semibold transition-colors whitespace-nowrap" data-tab="notices">
+              📢 Notices
+            </button>
+            <button onclick="switchTab('timetable')" class="tab-btn px-6 py-4 font-semibold transition-colors whitespace-nowrap" data-tab="timetable">
+              📅 Timetable
+            </button>
+            <button onclick="switchTab('attendance')" class="tab-btn px-6 py-4 font-semibold transition-colors whitespace-nowrap" data-tab="attendance">
+              ✓ Attendance
+            </button>
+            <button onclick="switchTab('students')" class="tab-btn px-6 py-4 font-semibold transition-colors whitespace-nowrap" data-tab="students">
+              👥 Students
+            </button>
+            <button onclick="switchTab('representatives')" class="tab-btn px-6 py-4 font-semibold transition-colors whitespace-nowrap" data-tab="representatives">
+              ⭐ Class Reps
+            </button>
+          </div>
+        </nav>
+
+        <main class="w-full px-4 py-6">
+          <div id="notices-tab" class="tab-content active">
+            ${renderNotices()}
+          </div>
+          
+          <div id="timetable-tab" class="tab-content">
+            ${renderTimetable()}
+          </div>
+          
+          <div id="attendance-tab" class="tab-content">
+            ${renderAttendance()}
+          </div>
+          
+          <div id="students-tab" class="tab-content">
+            ${renderStudents()}
+          </div>
+          
+          <div id="representatives-tab" class="tab-content">
+            ${renderRepresentatives()}
+          </div>
+        </main>
+      `;
+
+      updateActiveTab();
+    }
+
+    function renderNotices() {
+      const announcements = allRecords.filter(r => r.record_type === 'announcement')
+        .sort((a, b) => new Date(b.announcement_date) - new Date(a.announcement_date));
+      
+      return `
+        <div class="max-w-4xl mx-auto">
+          <div class="surface-bg rounded-lg shadow-lg p-8 mb-6 flex items-center justify-between">
+            <div>
+              <h2 id="welcome-message" class="text-2xl font-bold mb-2 text-color">${defaultConfig.welcome_message}</h2>
+              <p class="text-color opacity-80">Stay updated with the latest announcements and information for the HRM class.</p>
+            </div>
+            <button onclick="showAddAnnouncementModal()" class="primary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity whitespace-nowrap">
+              + New Announcement
+            </button>
+          </div>
+          
+          <div class="space-y-4">
+            ${announcements.map(announcement => `
+              <div class="surface-bg rounded-lg shadow-lg p-8 border-l-4" style="border-color: ${defaultConfig.secondary_action_color};">
+                <div class="flex items-start gap-4">
+                  <div class="text-4xl">📌</div>
+                  <div class="flex-1">
+                    <h3 class="text-xl font-bold mb-3 text-color">${announcement.announcement_title}</h3>
+                    <p class="text-color leading-relaxed">${announcement.announcement_content}</p>
+                    <p class="text-sm text-color opacity-60 mt-4">Posted: ${new Date(announcement.announcement_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  </div>
+                  <button onclick="deleteAnnouncement('${announcement.__backendId}')" class="text-red-500 hover:text-red-700 font-semibold text-sm">
+                    Delete
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+            
+            ${announcements.length === 0 ? `
+              <div class="surface-bg rounded-lg shadow-lg p-8 border-l-4 text-center" style="border-color: ${defaultConfig.secondary_action_color};">
+                <div class="text-6xl mb-4">📢</div>
+                <h3 class="text-xl font-bold mb-3 text-color">No announcements yet</h3>
+                <p class="text-color opacity-70">Click "New Announcement" to create your first announcement.</p>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimetable() {
+      const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+      let html = '<div class="max-w-6xl mx-auto"><h2 class="text-2xl font-bold mb-6 text-color">Weekly Timetable</h2>';
+      
+      days.forEach(day => {
+        const dayClasses = timetable.filter(t => t.day === day);
+        html += `
+          <div class="surface-bg rounded-lg shadow-lg p-6 mb-4">
+            <h3 class="text-xl font-bold mb-4 text-color">${day}</h3>
+            <div class="space-y-3">
+              ${dayClasses.map(cls => `
+                <div class="flex items-center gap-4 p-4 rounded-lg border-l-4" style="border-color: ${defaultConfig.primary_action_color}; background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(147, 51, 234, 0.05));">
+                  <div class="font-semibold text-color min-w-32">${cls.time}</div>
+                  <div class="flex-1">
+                    <div class="font-semibold text-color">${cls.subject}</div>
+                    <div class="text-sm text-color opacity-70">${cls.room}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+      return html;
+    }
+
+    function renderAttendance() {
+      return `
+        <div class="max-w-6xl mx-auto">
+          <div class="surface-bg rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-color">Mark Attendance</h2>
+            <div class="flex gap-4 items-center mb-4">
+              <label for="attendance-date" class="font-semibold text-color">Select Date:</label>
+              <input type="date" id="attendance-date" value="${selectedDate}" class="px-4 py-2 border-2 rounded-lg focus:outline-none transition-colors" style="border-color: ${defaultConfig.primary_action_color}; background-color: #f8fafc; color: ${defaultConfig.text_color};" onchange="updateSelectedDate(this.value)">
+            </div>
+            <p class="text-sm text-color opacity-70 mb-4">Total Students: ${students.length}</p>
+          </div>
+          
+          <div id="attendance-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${renderAttendanceList()}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAttendanceList() {
+      const attendanceRecords = allRecords.filter(r => r.record_type === 'attendance' && r.date === selectedDate);
+      const recordMap = new Map(attendanceRecords.map(r => [r.student_reg, r.status]));
+      
+      return students.map((student, index) => {
+        const status = recordMap.get(student.reg) || 'unmarked';
+        const isPresentChecked = status === 'present' ? 'checked' : '';
+        const isAbsentChecked = status === 'absent' ? 'checked' : '';
+        
+        return `
+          <div class="surface-bg rounded-lg shadow p-4 student-card" data-student-reg="${student.reg}">
+            <div class="font-semibold text-color mb-1">${index + 1}. ${student.name}</div>
+            <div class="text-sm text-color opacity-70 mb-3">${student.reg}</div>
+            <div class="flex gap-3">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="attendance-${student.reg}" value="present" ${isPresentChecked} onchange="markAttendance('${student.reg}', 'present')" class="cursor-pointer">
+                <span class="text-sm text-color">Present</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="radio" name="attendance-${student.reg}" value="absent" ${isAbsentChecked} onchange="markAttendance('${student.reg}', 'absent')" class="cursor-pointer">
+                <span class="text-sm text-color">Absent</span>
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCurrentTab() {
+      if (currentTab === 'attendance') {
+        const attendanceList = document.getElementById('attendance-list');
+        if (attendanceList) {
+          attendanceList.innerHTML = renderAttendanceList();
+        }
+        const studentCount = document.querySelector('#attendance-tab .text-sm.text-color.opacity-70');
+        if (studentCount) {
+          studentCount.textContent = `Total Students: ${students.length}`;
+        }
+      } else if (currentTab === 'students') {
+        const studentsTab = document.getElementById('students-tab');
+        if (studentsTab) {
+          studentsTab.innerHTML = renderStudents();
+        }
+      } else if (currentTab === 'notices') {
+        const noticesTab = document.getElementById('notices-tab');
+        if (noticesTab) {
+          noticesTab.innerHTML = renderNotices();
+        }
+      }
+    }
+
+    function renderStudents() {
+      return `
+        <div class="max-w-6xl mx-auto">
+          <div class="surface-bg rounded-lg shadow-lg p-6 mb-6 flex items-center justify-between">
+            <div>
+              <h2 class="text-2xl font-bold mb-2 text-color">Student Directory</h2>
+              <p class="text-color opacity-70">Complete list of HRM students with registration numbers</p>
+            </div>
+            <button onclick="showAddStudentModal()" class="primary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity whitespace-nowrap">
+              + Add Student
+            </button>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${students.map((student, index) => `
+              <div class="surface-bg rounded-lg shadow p-5 student-card">
+                <div class="flex items-start gap-3">
+                  <div class="text-2xl font-bold text-color opacity-30">${index + 1}</div>
+                  <div class="flex-1">
+                    <div class="font-semibold text-color mb-1">${student.name}</div>
+                    <div class="text-sm text-color opacity-70">${student.reg}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRepresentatives() {
+      return `
+        <div class="max-w-4xl mx-auto">
+          <div class="surface-bg rounded-lg shadow-lg p-8 mb-6">
+            <h2 class="text-2xl font-bold mb-4 text-color">Class Representatives</h2>
+            <p class="text-color opacity-70 mb-6">Your elected class representatives are here to help and represent the class.</p>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            ${classReps.map(rep => `
+              <div class="surface-bg rounded-lg shadow-lg p-8 text-center border-t-4" style="border-color: ${defaultConfig.secondary_action_color};">
+                <div class="text-6xl mb-4">⭐</div>
+                <h3 class="text-2xl font-bold text-color mb-2">${rep.name}</h3>
+                <p class="text-color opacity-70 mb-4">${rep.reg}</p>
+                <div class="inline-block px-4 py-2 rounded-full" style="background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(147, 51, 234, 0.15));">
+                  <span class="text-sm font-semibold" style="color: ${defaultConfig.secondary_action_color};">Class Representative</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function showAddAnnouncementModal() {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal-content">
+          <h3 class="text-2xl font-bold mb-6 text-gray-800 border-b-2 pb-3" style="border-color: ${defaultConfig.secondary_action_color};">Create New Announcement</h3>
+          <form id="add-announcement-form" onsubmit="handleAddAnnouncement(event)">
+            <div class="mb-4">
+              <label for="announcement-title" class="block font-semibold mb-2 text-gray-700">Announcement Title</label>
+              <input type="text" id="announcement-title" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none transition-colors" style="border-color: #e2e8f0;" placeholder="Enter announcement title">
+            </div>
+            <div class="mb-6">
+              <label for="announcement-content" class="block font-semibold mb-2 text-gray-700">Announcement Content</label>
+              <textarea id="announcement-content" required rows="5" class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none transition-colors" style="border-color: #e2e8f0;" placeholder="Write your announcement here..."></textarea>
+            </div>
+            <div class="flex gap-3">
+              <button type="submit" class="primary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex-1" id="submit-announcement-btn">
+                Post Announcement
+              </button>
+              <button type="button" onclick="closeAddAnnouncementModal()" class="secondary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      modal.onclick = (e) => {
+        if (e.target === modal) {
+          closeAddAnnouncementModal();
+        }
+      };
+      document.body.appendChild(modal);
+    }
+
+    function showAddStudentModal() {
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay';
+      modal.innerHTML = `
+        <div class="modal-content">
+          <h3 class="text-2xl font-bold mb-6 text-gray-800 border-b-2 pb-3" style="border-color: ${defaultConfig.secondary_action_color};">Add New Student</h3>
+          <form id="add-student-form" onsubmit="handleAddStudent(event)">
+            <div class="mb-4">
+              <label for="student-name" class="block font-semibold mb-2 text-gray-700">Student Name</label>
+              <input type="text" id="student-name" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none transition-colors" style="border-color: #e2e8f0;" placeholder="Enter student name">
+            </div>
+            <div class="mb-6">
+              <label for="student-reg" class="block font-semibold mb-2 text-gray-700">Registration Number</label>
+              <input type="text" id="student-reg" required class="w-full px-4 py-3 border-2 rounded-lg focus:outline-none transition-colors" style="border-color: #e2e8f0;" placeholder="e.g., HDE212-0000/2025">
+            </div>
+            <div class="flex gap-3">
+              <button type="submit" class="primary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity flex-1" id="submit-student-btn">
+                Add Student
+              </button>
+              <button type="button" onclick="closeAddStudentModal()" class="secondary-btn text-white px-6 py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity">
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+      modal.onclick = (e) => {
+        if (e.target === modal) {
+          closeAddStudentModal();
+        }
+      };
+      document.body.appendChild(modal);
+    }
+
+    function closeAddAnnouncementModal() {
+      const modal = document.querySelector('.modal-overlay');
+      if (modal) {
+        modal.remove();
+      }
+    }
+
+    function closeAddStudentModal() {
+      const modal = document.querySelector('.modal-overlay');
+      if (modal) {
+        modal.remove();
+      }
+    }
+
+    async function handleAddAnnouncement(event) {
+      event.preventDefault();
+      
+      const title = document.getElementById('announcement-title').value.trim();
+      const content = document.getElementById('announcement-content').value.trim();
+
+      if (allRecords.length >= 999) {
+        showToast("Maximum limit of 999 records reached. Please contact your administrator.", "error");
+        return;
+      }
+
+      const submitBtn = document.getElementById('submit-announcement-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Posting...<span class="loading-spinner"></span>';
+
+      const result = await window.dataSdk.create({
+        announcement_title: title,
+        announcement_content: content,
+        announcement_date: new Date().toISOString(),
+        record_type: 'announcement',
+        student_reg: '',
+        student_name: '',
+        date: '',
+        status: '',
+        marked_at: ''
+      });
+
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Post Announcement';
+
+      if (result.isOk) {
+        showToast('Announcement posted successfully!');
+        closeAddAnnouncementModal();
+      } else {
+        showToast("Failed to post announcement. Please try again.", "error");
+      }
+    }
+
+    async function handleAddStudent(event) {
+      event.preventDefault();
+      
+      const name = document.getElementById('student-name').value.trim();
+      const reg = document.getElementById('student-reg').value.trim();
+      
+      // Check if registration number already exists
+      if (students.find(s => s.reg === reg)) {
+        showToast("A student with this registration number already exists.", "error");
+        return;
+      }
+
+      if (allRecords.length >= 999) {
+        showToast("Maximum limit of 999 records reached. Please contact your administrator.", "error");
+        return;
+      }
+
+      const submitBtn = document.getElementById('submit-student-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Adding...<span class="loading-spinner"></span>';
+
+      const result = await window.dataSdk.create({
+        student_reg: reg,
+        student_name: name,
+        record_type: 'student',
+        date: '',
+        status: '',
+        marked_at: new Date().toISOString(),
+        announcement_title: '',
+        announcement_content: '',
+        announcement_date: ''
+      });
+
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = 'Add Student';
+
+      if (result.isOk) {
+        showToast(`${name} has been added successfully!`);
+        closeAddStudentModal();
+      } else {
+        showToast("Failed to add student. Please try again.", "error");
+      }
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+      });
+      document.getElementById(`${tabName}-tab`).classList.add('active');
+      updateActiveTab();
+    }
+
+    function updateActiveTab() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === currentTab) {
+          btn.style.backgroundColor = defaultConfig.primary_action_color;
+          btn.style.color = defaultConfig.surface_color;
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = defaultConfig.text_color;
+        }
+      });
+    }
+
+    function updateSelectedDate(date) {
+      selectedDate = date;
+      renderCurrentTab();
+    }
+
+    async function deleteAnnouncement(backendId) {
+      const announcement = allRecords.find(r => r.__backendId === backendId);
+      if (!announcement) return;
+
+      const result = await window.dataSdk.delete(announcement);
+
+      if (result.isOk) {
+        showToast('Announcement deleted successfully!');
+      } else {
+        showToast("Failed to delete announcement. Please try again.", "error");
+      }
+    }
+
+    async function markAttendance(studentReg, status) {
+      if (allRecords.length >= 999) {
+        showToast("Maximum limit of 999 records reached. Please contact your administrator.", "error");
+        return;
+      }
+
+      const card = document.querySelector(`[data-student-reg="${studentReg}"]`);
+      const radios = card.querySelectorAll('input[type="radio"]');
+      radios.forEach(r => r.disabled = true);
+
+      const attendanceRecords = allRecords.filter(r => r.record_type === 'attendance');
+      const existingRecord = attendanceRecords.find(
+        r => r.student_reg === studentReg && r.date === selectedDate
+      );
+
+      let result;
+      if (existingRecord) {
+        existingRecord.status = status;
+        existingRecord.marked_at = new Date().toISOString();
+        result = await window.dataSdk.update(existingRecord);
+      } else {
+        result = await window.dataSdk.create({
+          student_reg: studentReg,
+          student_name: '',
+          date: selectedDate,
+          status: status,
+          marked_at: new Date().toISOString(),
+          record_type: 'attendance',
+          announcement_title: '',
+          announcement_content: '',
+          announcement_date: ''
+        });
+      }
+
+      radios.forEach(r => r.disabled = false);
+
+      if (result.isOk) {
+        showToast(`Attendance marked as ${status}`);
+      } else {
+        showToast("Failed to mark attendance. Please try again.", "error");
+        renderCurrentTab();
+      }
+    }
+
+    function showToast(message, type = "success") {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      if (type === "error") {
+        toast.style.backgroundColor = '#ef4444';
+      }
+      toast.textContent = message;
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    window.switchTab = switchTab;
+    window.updateSelectedDate = updateSelectedDate;
+    window.markAttendance = markAttendance;
+    window.showAddStudentModal = showAddStudentModal;
+    window.closeAddStudentModal = closeAddStudentModal;
+    window.handleAddStudent = handleAddStudent;
+    window.showAddAnnouncementModal = showAddAnnouncementModal;
+    window.closeAddAnnouncementModal = closeAddAnnouncementModal;
+    window.handleAddAnnouncement = handleAddAnnouncement;
+    window.deleteAnnouncement = deleteAnnouncement;
+
+    init();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a5b5afb8686aa15',t:'MTc2NDM0ODUzMy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
